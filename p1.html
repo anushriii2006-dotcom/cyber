@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AegisSec | Cyber Threat & Vulnerability Dashboard</title>
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --card-bg: #111827;
+            --border-color: #1f2937;
+            --accent-cyan: #06b6d4;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        header {
+            max-width: 1100px;
+            margin: 0 auto 30px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-cyan);
+            letter-spacing: 1px;
+        }
+
+        .status-badge {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            border: 1px solid var(--accent-green);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .card h2 {
+            font-size: 1.15rem;
+            margin-bottom: 8px;
+            color: var(--accent-cyan);
+        }
+
+        .card p.desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"], input[type="password"] {
+            flex: 1;
+            padding: 10px 12px;
+            background: #0a0e17;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-main);
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        button {
+            padding: 10px 16px;
+            background: var(--accent-cyan);
+            color: #0a0e17;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .result-box {
+            background: #0a0e17;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .safe { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); }
+        .warn { background: rgba(245, 158, 11, 0.2); color: var(--accent-yellow); }
+        .danger { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+
+        ul.details-list {
+            margin-top: 10px;
+            padding-left: 18px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .meter-bar {
+            height: 8px;
+            background: #1f2937;
+            border-radius: 4px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">🛡️ AEGIS_SEC // SOC DASHBOARD</div>
+        <div class="status-badge" id="apiStatus">● Backend Ready</div>
+    </header>
+
+    <div class="container">
+        <!-- Module 1: URL & Security Header Scanner -->
+        <div class="card">
+            <h2>1. URL & Security Header Scanner</h2>
+            <p class="desc">Inspects SSL certificates, phishing heuristics, and HTTP security headers.</p>
+            <div class="input-group">
+                <input type="text" id="urlInput" placeholder="e.g., example.com">
+                <button onclick="scanUrl()">Scan</button>
+            </div>
+            <div class="result-box" id="urlResult"></div>
+        </div>
+
+        <!-- Module 2: Password Entropy Analyzer -->
+        <div class="card">
+            <h2>2. Password Entropy Analyzer</h2>
+            <p class="desc">Calculates cryptographic bit entropy and brute-force resistance.</p>
+            <div class="input-group">
+                <input type="password" id="passInput" placeholder="Enter password to test...">
+                <button onclick="checkPassword()">Analyze</button>
+            </div>
+            <div class="result-box" id="passResult"></div>
+        </div>
+
+        <!-- Module 3: Malware Hash Threat Lookup -->
+        <div class="card">
+            <h2>3. Malware Hash Intelligence</h2>
+            <p class="desc">Query MD5/SHA-256 hashes against known threat signatures.</p>
+            <div class="input-group">
+                <input type="text" id="hashInput" placeholder="Try: 44d88612fea8a8f36de82e1278abb02f">
+                <button onclick="checkHash()">Lookup</button>
+            </div>
+            <div class="result-box" id="hashResult"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://127.0.0.1:5000/api";
+
+        // 1. Scan URL
+        async function scanUrl() {
+            const url = document.getElementById('urlInput').value;
+            const resBox = document.getElementById('urlResult');
+            if (!url) return;
+
+            resBox.style.display = 'block';
+            resBox.innerHTML = 'Scanning target...';
+
+            try {
+                const response = await fetch(`${API_BASE}/scan-url`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    resBox.innerHTML = `<span class="badge danger">Error</span> ${data.error}`;
+                    return;
+                }
+
+                const riskClass = data.risk_score > 40 ? 'danger' : (data.risk_score > 15 ? 'warn' : 'safe');
+                let headersHtml = '';
+                for (const [key, val] of Object.entries(data.security_headers)) {
+                    const color = val === 'Present' ? 'var(--accent-green)' : 'var(--accent-red)';
+                    headersHtml += `<li>${key}: <strong style="color:${color}">${val}</strong></li>`;
+                }
+
+                let phishingHtml = data.phishing_indicators.length 
+                    ? data.phishing_indicators.map(i => `<li style="color:var(--accent-yellow)">${i}</li>`).join('')
+                    : '<li style="color:var(--accent-green)">No heuristic phishing patterns found</li>';
+
+                resBox.innerHTML = `
+                    <div>Risk Score: <span class="badge ${riskClass}">${data.risk_score}/100</span></div>
+                    <div style="margin-top:6px;">SSL/TLS: <strong>${data.ssl_valid ? 'Valid' : 'Invalid/Missing'}</strong></div>
+                    <ul class="details-list">
+                        ${phishingHtml}
+                        ${headersHtml}
+                    </ul>
+                `;
+            } catch (err) {
+                resBox.innerHTML = `<span class="badge danger">Offline</span> Ensure Python backend is running on port 5000.`;
+            }
+        }
+
+        // 2. Check Password
+        async function checkPassword() {
+            const password = document.getElementById('passInput').value;
+            const resBox = document.getElementById('passResult');
+            if (!password) return;
+
+            resBox.style.display = 'block';
+            resBox.innerHTML = 'Calculating entropy...';
+
+            try {
+                const response = await fetch(`${API_BASE}/check-password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                const data = await response.json();
+
+                let color = 'var(--accent-red)';
+                let width = '25%';
+                if (data.strength === 'Moderate') { color = 'var(--accent-yellow)'; width = '50%'; }
+                if (data.strength === 'Strong') { color = 'var(--accent-cyan)'; width = '75%'; }
+                if (data.strength === 'Very Strong') { color = 'var(--accent-green)'; width = '100%'; }
+
+                const feedbackHtml = data.feedback.length
+                    ? `<ul class="details-list">${data.feedback.map(f => `<li>${f}</li>`).join('')}</ul>`
+                    : `<p style="color:var(--accent-green); font-size:0.85rem; margin-top:8px;">Meets all complexity standards.</p>`;
+
+                resBox.innerHTML = `
+                    <div>Strength: <strong style="color:${color}">${data.strength}</strong> (${data.entropy_bits} bits)</div>
+                    <div class="meter-bar"><div class="meter-fill" style="width:${width}; background:${color};"></div></div>
+                    ${feedbackHtml}
+                `;
+            } catch (err) {
+                resBox.innerHTML = `<span class="badge danger">Offline</span> Ensure Python backend is running.`;
+            }
+        }
+
+        // 3. Check File Hash
+        async function checkHash() {
+            const hash = document.getElementById('hashInput').value;
+            const resBox = document.getElementById('hashResult');
+            if (!hash) return;
+
+            resBox.style.display = 'block';
+            resBox.innerHTML = 'Querying threat database...';
+
+            try {
+                const response = await fetch(`${API_BASE}/check-hash`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ hash })
+                });
+                const data = await response.json();
+
+                const badge = data.malicious ? 'danger' : 'safe';
+                const status = data.malicious ? 'MALICIOUS' : 'CLEAN';
+
+                resBox.innerHTML = `
+                    <div>Status: <span class="badge ${badge}">${status}</span></div>
+                    <div style="margin-top:8px;">Signature: <strong>${data.threat_name}</strong></div>
+                    <div style="font-size:0.85rem; color:var(--text-muted);">Recommended Action: ${data.action}</div>
+                `;
+            } catch (err) {
+                resBox.innerHTML = `<span class="badge danger">Offline</span> Ensure Python backend is running.`;
+            }
+        }
+    </script>
+</body>
+</html>
